@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ZennX Visit Tracker</title>
+</head>
+<body>
+
+<h2>ZennX Visit Tracker</h2>
+
+<form id="visitForm">
+  Zid: <input type="text" id="zid" required><br><br>
+  Client Name: <input type="text" id="clientName"><br><br>
+  Area: <input type="text" id="area"><br><br>
+
+  Registered:
+  <select id="registered">
+    <option>Yes</option>
+    <option>No</option>
+  </select><br><br>
+
+  Order Status:
+  <select id="orderStatus">
+    <option>Active</option>
+    <option>Not Active</option>
+    <option>Occasional</option>
+  </select><br><br>
+
+  Feedback:<br>
+  <textarea id="feedback"></textarea><br><br>
+
+  Selfie: <input type="file" id="image"><br><br>
+
+  <button type="submit">Submit Visit</button>
+</form>
+
+<p id="status"></p>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+  import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCsrbo7GREULX86jlYb12b-Wij1Dtg3sMI",
+    authDomain: "zennx-tracker-6ec45.firebaseapp.com",
+    projectId: "zennx-tracker-6ec45",
+    storageBucket: "zennx-tracker-6ec45.firebasestorage.app",
+    messagingSenderId: "174189895680",
+    appId: "1:174189895680:web:d51337f120b6438e7cf8e5"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  document.getElementById("visitForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    document.getElementById("status").innerText = "Submitting...";
+
+    // Get form values
+    const zid = document.getElementById("zid").value;
+    const clientName = document.getElementById("clientName").value;
+    const area = document.getElementById("area").value;
+    const registered = document.getElementById("registered").value;
+    const feedback = document.getElementById("feedback").value;
+    const orderStatus = document.getElementById("orderStatus").value;
+    const imageFile = document.getElementById("image").files[0];
+
+    // Get location
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+
+      let imageUrl = "";
+
+      // Upload image
+      if (imageFile) {
+        const storageRef = ref(storage, "visits/" + Date.now());
+        await uploadBytes(storageRef, imageFile);
+        imageUrl = await getDownloadURL(storageRef);
+      }
+
+      // Save to Firestore
+      await addDoc(collection(db, "visits"), {
+        zid,
+        clientName,
+        area,
+        registered,
+        feedback,
+        orderStatus,
+        latitude: lat,
+        longitude: lng,
+        imageUrl,
+        timestamp: serverTimestamp()
+      });
+
+      document.getElementById("status").innerText = "✅ Visit Saved!";
+      document.getElementById("visitForm").reset();
+    });
+  });
+</script>
+
+</body>
+</html>
